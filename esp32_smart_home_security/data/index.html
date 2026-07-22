@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Home Security — Console</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="scanline"></div>
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-eyebrow">ESP32 · IoT Console</span>
+        <h1>Smart Home Security</h1>
+      </div>
+      <div class="conn" id="conn">
+        <span class="conn-dot" id="connDot"></span>
+        <div class="conn-text">
+          <span id="connLabel">Menghubungkan…</span>
+          <span id="lastUpdate" class="conn-sub">—</span>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- SIGNATURE: status ring, mirrors the physical alarm panel LED -->
+      <section class="hero">
+        <div class="status-ring" id="statusRing">
+          <svg viewBox="0 0 140 140" class="ring-svg">
+            <circle cx="70" cy="70" r="62" class="ring-track" />
+            <circle
+              cx="70"
+              cy="70"
+              r="62"
+              class="ring-progress"
+              id="ringProgress"
+            />
+          </svg>
+          <div class="ring-center">
+            <span class="ring-label" id="ringLabel">MEMUAT</span>
+            <span class="ring-sub" id="ringSub">Sistem</span>
+          </div>
+        </div>
+
+        <div class="hero-controls">
+          <div class="switch-row">
+            <div class="switch-copy">
+              <h3>Mode Keamanan</h3>
+              <p>
+                Saat aktif, gerakan yang terdeteksi PIR akan membunyikan alarm.
+              </p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="armedToggle" checked />
+              <span class="switch-track"
+                ><span class="switch-thumb"></span
+              ></span>
+            </label>
+          </div>
+          <button id="alarmResetBtn" class="btn btn-danger btn-wide" disabled>
+            Reset Alarm
+          </button>
+        </div>
+      </section>
+
+      <!-- SENSOR CHANNELS -->
+      <section class="panel">
+        <h2><span class="ch-tag">SENSOR</span>Saluran Input</h2>
+        <div class="grid grid-sensors">
+          <article class="card">
+            <div class="card-head">
+              <span class="ch-no">01</span>
+              <h3>Suhu &amp; Kelembapan</h3>
+              <span class="ch-model">DHT11</span>
+            </div>
+            <div class="readout-pair">
+              <div>
+                <span class="readout" id="temperature">--.- °C</span>
+                <span class="readout-label">Suhu</span>
+              </div>
+              <div>
+                <span class="readout" id="humidity">-- %</span>
+                <span class="readout-label">Kelembapan</span>
+              </div>
+            </div>
+            <canvas
+              id="tempChart"
+              class="sparkline"
+              width="280"
+              height="56"
+            ></canvas>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <span class="ch-no">02</span>
+              <h3>Intensitas Cahaya</h3>
+              <span class="ch-model">LDR</span>
+            </div>
+            <span class="readout" id="lightLevel">----</span>
+            <span class="readout-label">Level ADC (0–4095)</span>
+            <canvas
+              id="lightChart"
+              class="sparkline"
+              width="280"
+              height="56"
+            ></canvas>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <span class="ch-no">03</span>
+              <h3>Deteksi Gerakan</h3>
+              <span class="ch-model">PIR</span>
+            </div>
+            <div class="pill-display">
+              <span class="pill" id="motionPill">--</span>
+            </div>
+            <p class="hint">
+              Alarm otomatis hanya berbunyi saat Mode Keamanan aktif.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- ACTUATOR CHANNELS -->
+      <section class="panel">
+        <h2><span class="ch-tag">AKTUATOR</span>Saluran Output</h2>
+        <div class="grid grid-actuators">
+          <article class="card">
+            <div class="card-head">
+              <span class="ch-no">01</span>
+              <h3>Indikator LED</h3>
+              <span class="ch-model">Alarm visual</span>
+            </div>
+            <div class="pill-display">
+              <span class="pill" id="ledPill">--</span>
+            </div>
+            <p class="hint">Berkedip otomatis mengikuti status alarm.</p>
+          </article>
+
+          <article class="card card-lcd">
+            <div class="card-head">
+              <span class="ch-no">02</span>
+              <h3>Layar LCD 16×2</h3>
+              <span class="ch-model">Cermin tampilan</span>
+            </div>
+            <div class="lcd-screen">
+              <div class="lcd-line" id="lcdLine1">Booting...</div>
+              <div class="lcd-line" id="lcdLine2">&nbsp;</div>
+            </div>
+            <p class="hint">
+              Menampilkan persis apa yang tertulis di LCD fisik.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <span class="ch-no">03</span>
+              <h3>Buzzer</h3>
+              <span class="ch-model">Alarm suara</span>
+            </div>
+            <div class="pill-display">
+              <span class="pill" id="buzzerPill">--</span>
+            </div>
+            <p class="hint">
+              Bunyi bila Mode Keamanan aktif dan gerakan terdeteksi.
+            </p>
+          </article>
+
+          <article class="card card-wide">
+            <div class="card-head">
+              <span class="ch-no">04</span>
+              <h3>Relay Lampu</h3>
+              <span class="ch-model">Otomatis / manual</span>
+            </div>
+            <div class="switch-row">
+              <div class="switch-copy">
+                <h4>Mode Otomatis</h4>
+                <p>Menyalakan lampu saat cahaya di bawah ambang.</p>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="autoLampToggle" />
+                <span class="switch-track"
+                  ><span class="switch-thumb"></span
+                ></span>
+              </label>
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-label-row">
+                <label for="thresholdSlider">Ambang gelap</label>
+                <span class="slider-value" id="thresholdValue">1500</span>
+              </div>
+              <input
+                type="range"
+                id="thresholdSlider"
+                min="0"
+                max="4095"
+                step="50"
+                value="1500"
+              />
+            </div>
+
+            <div class="button-row">
+              <button id="manualLampBtn" class="btn btn-secondary" disabled>
+                Nyalakan Manual
+              </button>
+              <span class="pill" id="lampPill">--</span>
+            </div>
+          </article>
+
+          <article class="card card-wide">
+            <div class="card-head">
+              <span class="ch-no">05</span>
+              <h3>Servo Kunci Pintu</h3>
+              <span class="ch-model">SG90</span>
+            </div>
+            <div class="segmented" id="lockSegmented">
+              <button id="lockBtn" class="segment" disabled>Kunci</button>
+              <button id="unlockBtn" class="segment" disabled>Buka</button>
+            </div>
+            <div class="pill-display">
+              <span class="pill" id="lockPill">--</span>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        ESP32 · DHT11 · LDR · PIR · LED · LCD 16×2 I2C · Buzzer · Relay · Servo
+        SG90
+      </p>
+    </footer>
+
+    <script src="script.js"></script>
+  </body>
+</html>
